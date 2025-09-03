@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stopwatch</title>
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Roboto Mono for a classic digital look -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        /* Custom styles for the stopwatch */
+        body {
+            font-family: 'Roboto Mono', monospace;
+            -webkit-tap-highlight-color: transparent; /* Disable tap highlight on mobile */
+        }
+        .stopwatch-container {
+            min-height: 400px; /* Ensure container has a minimum height */
+        }
+        /* Custom button styling for a tactile feel */
+        .control-btn {
+            transition: all 0.1s ease-in-out;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1);
+        }
+        .control-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 2px 0 rgba(0,0,0,0.05);
+        }
+        .control-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: translateY(0);
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-white flex items-center justify-center min-h-screen">
+
+    <div class="w-full max-w-md mx-auto p-4 md:p-8">
+        <div class="stopwatch-container bg-gray-800 rounded-2xl shadow-2xl p-6 md:p-8 flex flex-col items-center">
+            
+            <!-- Time Display -->
+            <div id="display" class="text-4xl sm:text-5xl font-bold tracking-tight mb-8 w-full text-center py-4 bg-gray-900 rounded-lg shadow-inner">
+                00:00:00<span class="text-3xl sm:text-4xl opacity-75">.00</span>
+            </div>
+
+            <!-- Controls -->
+            <div class="grid grid-cols-2 gap-4 w-full mb-8">
+                <button id="startBtn" class="control-btn bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded-lg text-lg">Start</button>
+                <button id="pauseBtn" class="control-btn bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-4 rounded-lg text-lg">Pause</button>
+                <button id="resetBtn" class="control-btn bg-gray-600 hover:bg-gray-700 text-white font-bold py-3 px-4 rounded-lg text-lg">Reset</button>
+                <button id="lapBtn" class="control-btn bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-4 rounded-lg text-lg">Lap</button>
+            </div>
+
+            <!-- Laps List -->
+            <div class="w-full h-48 overflow-y-auto bg-gray-900 rounded-lg p-2 shadow-inner">
+                <ul id="laps" class="space-y-2">
+                    <!-- Lap times will be inserted here -->
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const display = document.getElementById('display');
+        const startBtn = document.getElementById('startBtn');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const lapBtn = document.getElementById('lapBtn');
+        const lapsList = document.getElementById('laps');
+
+        // Stopwatch state variables
+        let startTime;
+        let elapsedTime = 0;
+        let timerInterval;
+        let running = false;
+        let lapCounter = 1;
+
+        // --- Core Functions ---
+
+        function formatTime(time) {
+            // Calculate hours, minutes, seconds, and hundredths from milliseconds
+            const totalMilliseconds = time;
+            const totalSeconds = Math.floor(totalMilliseconds / 1000);
+            
+            const hours = Math.floor(totalSeconds / 3600);
+            const minutes = Math.floor((totalSeconds % 3600) / 60);
+            const seconds = totalSeconds % 60;
+            const hundredths = Math.floor((totalMilliseconds % 1000) / 10);
+
+            const formattedHours = String(hours).padStart(2, '0');
+            const formattedMinutes = String(minutes).padStart(2, '0');
+            const formattedSeconds = String(seconds).padStart(2, '0');
+            const formattedHundredths = String(hundredths).padStart(2, '0');
+            
+            return `${formattedHours}:${formattedMinutes}:${formattedSeconds}<span class="text-3xl sm:text-4xl opacity-75">.${formattedHundredths}</span>`;
+        }
+
+        function updateDisplay() {
+            const currentTime = Date.now();
+            elapsedTime = currentTime - startTime;
+            display.innerHTML = formatTime(elapsedTime);
+        }
+
+        function start() {
+            if (!running) {
+                startTime = Date.now() - elapsedTime;
+                timerInterval = setInterval(updateDisplay, 10);
+                running = true;
+                updateButtonStates();
+            }
+        }
+
+        function pause() {
+            if (running) {
+                clearInterval(timerInterval);
+                running = false;
+                updateButtonStates();
+            }
+        }
+
+        function reset() {
+            clearInterval(timerInterval);
+            running = false;
+            elapsedTime = 0;
+            display.innerHTML = '00:00:00<span class="text-3xl md:text-4xl">.00</span>';
+            lapsList.innerHTML = '';
+            lapCounter = 1;
+            updateButtonStates();
+        }
+
+        function recordLap() {
+            if (running) {
+                const lapTime = elapsedTime;
+                const li = document.createElement('li');
+                li.className = 'flex justify-between items-center bg-gray-800 p-2 rounded';
+                li.innerHTML = `
+                    <span class="font-semibold">Lap ${lapCounter}</span>
+                    <span class="font-mono">${formatTime(lapTime)}</span>
+                `;
+                lapsList.prepend(li); // Add new lap to the top
+                lapCounter++;
+            }
+        }
+        
+        function updateButtonStates() {
+            startBtn.disabled = running;
+            pauseBtn.disabled = !running;
+            lapBtn.disabled = !running;
+
+            if (elapsedTime > 0 && !running) {
+                resetBtn.disabled = false;
+            } else if (running) {
+                 resetBtn.disabled = true;
+            } else {
+                 resetBtn.disabled = true;
+            }
+        }
+
+
+        // --- Event Listeners ---
+        startBtn.addEventListener('click', start);
+        pauseBtn.addEventListener('click', pause);
+        resetBtn.addEventListener('click', reset);
+        lapBtn.addEventListener('click', recordLap);
+        
+        // --- Initial State ---
+        updateButtonStates();
+        
+    </script>
+</body>
+</html>
+
+
+
